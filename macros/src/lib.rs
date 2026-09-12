@@ -11,6 +11,8 @@ use syn::{
 use crate::SegmendKind::{Capture, Constant};
 use proc_macro2::{Span, TokenStream as TokenStream2};
 
+pub mod path;
+
 #[proc_macro_derive(PayloadIn)]
 pub fn derive_payload_in(item: TokenStream) -> TokenStream {
     let input = parse_macro_input!(item as DeriveInput);
