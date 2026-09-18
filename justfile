@@ -1,43 +1,97 @@
 default:
     @just --choose
 
-prepare:
-    DATABASE_URL="postgres://lukas@localhost/simplechat_profile" cargo sqlx prepare --workspace
+setup:
+    -cp -n .env.example .env
+
+    rustup target add wasm32-unknown-unknown
+
+    cargo install sqlx-cli
+    cargo install cargo-watch
+
+    # trunk doesnt compile with the latest gcc versions so just download the precompiled binary
+    cargo install cargo-binstall
+    cargo binstall trunk
+
+    # you need to install postgres yourselfe
+
+    just db-reset
 
 chat-server level="debug":
-    RUST_LOG={{level}} cargo watch -x "run --package chat-server"
+    . ./.env && \
+    export DATABASE_URL="postgresql://simplechat_chat_user:${CHAT_USER_PASSWORD}@localhost:5432/simplechat_chat" &&\
+    export RUST_LOG={{level}} &&\
+    sqlx migrate run --source chat-server/migrations && \
+    cargo run --package chat-server
+
+    echo "Done. Press Enter to exit"
+    read
 
 profile-server level="debug":
-    RUST_LOG={{level}} cargo watch -x "run --package profile-server"
+    . ./.env && \
+    export DATABASE_URL="postgresql://simplechat_profile_user:${PROFILE_USER_PASSWORD}@localhost:5432/simplechat_profile" &&\
+    export RUST_LOG={{level}} &&\
+    sqlx migrate run --source profile-server/migrations && \
+    cargo run --package profile-server
+
+    echo "Done. Press Enter to exit"
+    read
 
 community-server level="debug":
-    RUST_LOG={{level}} cargo watch -x "run --package community-server"
+    . ./.env && \
+    export DATABASE_URL="postgresql://simplechat_community_user:${COMMUNITY_USER_PASSWORD}@localhost:5432/simplechat_community" &&\
+    export RUST_LOG={{level}} &&\
+    sqlx migrate run --source community-server/migrations && \
+    cargo run --package community-server
+
+
+    echo "Done. Press Enter to exit"
+    read
 
 client level="info":
-    RUST_LOG={{level}} cargo watch -x "run --package client"
+    RUST_LOG={{level}} \
+    cargo run --package client
+
+    echo "Done. Press Enter to exit"
+    read
 
 web:
     trunk serve
 
-db:
-    brew services start postgresql
+db-start:
+    tmux new-session -d -s simplechat-db \
+        'postgres -D ./postgres -k .'
 
-db-reset-profile:
+db-stop:
+    -pg_ctl -D ./postgres -o "-k ." stop
+    -tmux kill-session -t simplechat-db
+
+db-reset:
+    just db-stop
+
+    # this removes the entire local postgres-folder and so completly resets everything.
+    rm -r ./postgres
+    initdb --locale=C ./postgres
+
+    # start db so we can insert new stuff. this commands finishes when the db is started so we dont need to wait.
+    pg_ctl -D ./postgres -o "-k ." start
+
     . ./.env && \
     psql \
-        --dbname postgres \
+        --host "${PWD}/postgres" \
+        --dbname "postgres" \
         --set=user_password="$PROFILE_USER_PASSWORD" \
-        --file=profile-server/init.sql
-    
-    sqlx migrate run --source profile-server/migrations
+        --file=profile-server/init.sql && \
+    psql \
+        --host "${PWD}/postgres" \
+        --dbname "postgres" \
+        --set=user_password="$CHAT_USER_PASSWORD" \
+        --file=chat-server/init.sql && \
+    psql \
+        --host "${PWD}/postgres" \
+        --dbname "postgres" \
+        --set=user_password="$COMMUNITY_USER_PASSWORD" \
+        --file=community-server/init.sql
 
-all:
-    tmux kill-session -t simplechat 2>/dev/null || true
-    tmux new-session -d -s simplechat
-    tmux split-window -h -t simplechat
-    tmux send-keys -t simplechat:0.0 'just client' C-m
-    tmux send-keys -t simplechat:0.1 'just server' C-m
-    tmux attach-session -t simplechat
-
-stop:
-    tmux kill-session -t simplechat
+    # stop db again so we can start it again properly in the tmux session
+    pg_ctl -D ./postgres -o "-k ." stop

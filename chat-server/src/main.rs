@@ -13,5 +13,5 @@ pub async fn main() {
         .and(warp::ws())
         .map(|ws: warp::ws::Ws| ws.on_upgrade(websocket::user_connected));
 
-    serve_and_run(routes).await;
+    //serve_and_run(routes).await;
 }
