@@ -9,6 +9,8 @@ use crate::{
     request::Error::{Invalid, NoConnection},
     route::Route,
 };
+use log::debug;
+use log::error;
 
 pub enum Error {
     NoConnection,
@@ -43,12 +45,24 @@ where
     info!("{} {} response: {:#?}", End::METHOD, url.clone(), response);
     match response {
         Ok(val) => match val.json::<Out>().await {
-            Ok(val) => Ok(val),
-            Err(_) => Err(Invalid),
+            Ok(val) => {
+                debug!("content: {:#?}", val);
+                Ok(val)
+            }
+            Err(err) => {
+                error!("failed to decode message: {}", err);
+                Err(Invalid)
+            }
         },
-        Err(val) => match val.is_timeout() {
-            true => Err(NoConnection),
-            false => Err(Invalid),
+        Err(err) => match err.is_timeout() {
+            true => {
+                error!("connection timeout");
+                Err(NoConnection)
+            }
+            false => {
+                error!("error: {}", err);
+                Err(Invalid)
+            }
         },
     }
 }

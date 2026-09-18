@@ -24,18 +24,12 @@ chat-server level="debug":
     sqlx migrate run --source chat-server/migrations && \
     cargo run --package chat-server
 
-    echo "Done. Press Enter to exit"
-    read
-
 profile-server level="debug":
     . ./.env && \
     export DATABASE_URL="postgresql://simplechat_profile_user:${PROFILE_USER_PASSWORD}@localhost:5432/simplechat_profile" &&\
     export RUST_LOG={{level}} &&\
     sqlx migrate run --source profile-server/migrations && \
     cargo run --package profile-server
-
-    echo "Done. Press Enter to exit"
-    read
 
 community-server level="debug":
     . ./.env && \
@@ -44,16 +38,9 @@ community-server level="debug":
     sqlx migrate run --source community-server/migrations && \
     cargo run --package community-server
 
-
-    echo "Done. Press Enter to exit"
-    read
-
-client level="info":
+client level="debug":
     RUST_LOG={{level}} \
     cargo run --package client
-
-    echo "Done. Press Enter to exit"
-    read
 
 web:
     trunk serve
@@ -95,3 +82,15 @@ db-reset:
 
     # stop db again so we can start it again properly in the tmux session
     pg_ctl -D ./postgres -o "-k ." stop
+
+overview:
+    just overview-stop
+    tmux has-session -t simplechat-overview 2>/dev/null || \
+        tmux new-session -d -s simplechat-overview:0.0 'just client; exec "$SHELL"' && \
+        tmux split-window -h -t simplechat-overview:0.0 'just profile-server; exec "$SHELL"' && \
+        tmux split-window -v -t simplechat-overview:0.1 'just chat-server; exec "$SHELL"'
+    
+    tmux attach -t simplechat-overview
+
+overview-stop:
+    -tmux kill-session -t simplechat-overview

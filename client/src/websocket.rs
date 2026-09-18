@@ -57,7 +57,7 @@ pub fn connect() -> impl Sipper<Never, Event> {
                                 Instruction::Disconnect => {
                                     websocket.close().await.unwrap();
                                 },
-                                Instruction::Connect(_) => debug!("cant connect without websocket"),
+                                Instruction::Connect(_) => debug!("already connected"),
                             }
                         }
                     }
