@@ -31,6 +31,8 @@ where
 {
     let url = format!("http://localhost:3000{}", Params::get_route_string());
     info!("sending request to {} {}...", End::METHOD, url.clone());
+    debug!("url: {}", url);
+    debug!("content: {:#?}", input);
     let method_function = match End::METHOD {
         CrudMethod::Create => Client::post,
         CrudMethod::Read => Client::get,

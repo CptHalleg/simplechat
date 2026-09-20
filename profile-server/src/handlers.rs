@@ -1,6 +1,3 @@
-use axum::Json;
-use axum::extract::Path;
-use axum::extract::State;
 use server_shared::routes::Context;
 use shared::parameters::GetUserParams;
 use shared::parameters::NoParams;
@@ -17,26 +14,26 @@ pub async fn create_user(
     _: NoParams,
     payload: InCreateUser,
 ) -> Result<OutCreateUser, String> {
-    /*let result = sqlx::query!(
-            r#"
-    INSERT INTO users (handle, display_name)
+    let result = sqlx::query!(
+        "
+    INSERT INTO users (user_name, display_name)
     VALUES ($1, $2)
-    RETURNING id, handle, display_name, created_at
-    "#,
-            "",
-            payload.name,
-        )
-        .fetch_one(&context.pool)
-        .await
-        .unwrap();
-    */
+    RETURNING id, user_name, display_name
+    ",
+        payload.name,
+        payload.name,
+    )
+    .fetch_one(&context.pool)
+    .await
+    .unwrap();
+
     let out = OutCreateUser {
         user: User {
             handle: UserHandle {
-                url: context.me_url,
-                user_name: UserHandle::new_random().user_name,
+                server: context.me_url,
+                user_name: payload.name.clone(),
             },
-            name: String::from("display_name"),
+            display_name: payload.name.clone(),
         },
     };
     Ok(out)
@@ -50,10 +47,10 @@ pub async fn get_user(
     let out = OutGetUser {
         user: User {
             handle: UserHandle {
-                url: context.me_url,
+                server: context.me_url,
                 user_name: UserHandle::new_random().user_name,
             },
-            name: String::from("display_name"),
+            display_name: String::from("display_name"),
         },
     };
     Ok(out)

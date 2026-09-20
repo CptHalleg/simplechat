@@ -39,7 +39,7 @@ fn chat_panel(conversation: &Room) -> Element<'_, AppMsg> {
         .on_submit(AppMsg::Core(CoreMsg::SendMessage()))
         .into();
 
-    let header: Element<AppMsg> = text(&conversation.participant.name).into();
+    let header: Element<AppMsg> = text(&conversation.participant.display_name).into();
     return column([header, message_history, input]).into();
 }
 
@@ -56,9 +56,9 @@ fn message(message: &ChatMessage) -> Element<'_, AppMsg> {
 fn converstaion(conversation: &Room, selected: bool, index: usize) -> Element<'_, AppMsg> {
     let user = &conversation.participant;
     let title = if selected {
-        ["<", &user.name, ">"].concat()
+        ["<", &user.display_name, ">"].concat()
     } else {
-        user.name.clone()
+        user.display_name.clone()
     };
 
     return mouse_area(text(title))

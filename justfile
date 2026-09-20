@@ -14,29 +14,22 @@ setup:
     cargo binstall trunk
 
     # you need to install postgres yourselfe
-
     just db-reset
 
-chat-server level="debug":
-    . ./.env && \
-    export DATABASE_URL="postgresql://simplechat_chat_user:${CHAT_USER_PASSWORD}@localhost:5432/simplechat_chat" &&\
-    export RUST_LOG={{level}} &&\
-    sqlx migrate run --source chat-server/migrations && \
-    cargo run --package chat-server
-
 profile-server level="debug":
-    . ./.env && \
-    export DATABASE_URL="postgresql://simplechat_profile_user:${PROFILE_USER_PASSWORD}@localhost:5432/simplechat_profile" &&\
-    export RUST_LOG={{level}} &&\
-    sqlx migrate run --source profile-server/migrations && \
-    cargo run --package profile-server
+    cd profile-server && sqlx migrate run
+    cd profile-server && cargo sqlx prepare
+    cd profile-server && RUST_LOG={{level}} cargo run --package profile-server
+
+chat-server level="debug":
+    cd chat-server && sqlx migrate run
+    cd chat-server && cargo sqlx prepare
+    cd chat-server && RUST_LOG={{level}} cargo run
 
 community-server level="debug":
-    . ./.env && \
-    export DATABASE_URL="postgresql://simplechat_community_user:${COMMUNITY_USER_PASSWORD}@localhost:5432/simplechat_community" &&\
-    export RUST_LOG={{level}} &&\
-    sqlx migrate run --source community-server/migrations && \
-    cargo run --package community-server
+    cd community-server && sqlx migrate run
+    cd community-server && cargo sqlx prepare
+    cd community-server && RUST_LOG={{level}} cargo run
 
 client level="debug":
     RUST_LOG={{level}} \
@@ -62,22 +55,27 @@ db-reset:
 
     # start db so we can insert new stuff. this commands finishes when the db is started so we dont need to wait.
     pg_ctl -D ./postgres -o "-k ." start
+    
+    . ./profile-server/.env && \
+    psql \
+        --host "${PWD}/postgres" \
+        --dbname "postgres" \
+        --set=user_password="$USER_PASSWORD" \
+        --file=profile-server/init.sql
 
-    . ./.env && \
+    . ./chat-server/.env && \
     psql \
         --host "${PWD}/postgres" \
         --dbname "postgres" \
-        --set=user_password="$PROFILE_USER_PASSWORD" \
-        --file=profile-server/init.sql && \
+        --set=user_password="$USER_PASSWORD" \
+        --file=chat-server/init.sql
+    
+
+    . ./community-server/.env && \
     psql \
         --host "${PWD}/postgres" \
         --dbname "postgres" \
-        --set=user_password="$CHAT_USER_PASSWORD" \
-        --file=chat-server/init.sql && \
-    psql \
-        --host "${PWD}/postgres" \
-        --dbname "postgres" \
-        --set=user_password="$COMMUNITY_USER_PASSWORD" \
+        --set=user_password="$USER_PASSWORD" \
         --file=community-server/init.sql
 
     # stop db again so we can start it again properly in the tmux session

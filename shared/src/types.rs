@@ -15,7 +15,7 @@ pub enum ServerToClientFrame {
 
 #[derive(Serialize, Deserialize, Debug, Clone)]
 pub struct UserHandle {
-    pub url: String,
+    pub server: String,
     pub user_name: String,
 }
 
@@ -23,7 +23,7 @@ impl UserHandle {
     pub fn new_random() -> Self {
         let mut rng = rand::rng();
         UserHandle {
-            url: String::from(rng.random::<char>()),
+            server: String::from(rng.random::<char>()),
             user_name: String::from(rng.random::<char>()),
         }
     }
@@ -38,7 +38,7 @@ pub struct ChatMessage {
 #[derive(Serialize, Deserialize, Debug, Clone)]
 pub struct User {
     pub handle: UserHandle,
-    pub name: String,
+    pub display_name: String,
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone)]

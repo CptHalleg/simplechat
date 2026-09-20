@@ -7,6 +7,7 @@ use axum::routing::delete;
 use axum::routing::get;
 use axum::routing::post;
 use axum::routing::put;
+use log::debug;
 use log::info;
 use shared::endpoints::CrudMethod;
 use shared::endpoints::Endpoint;
@@ -61,6 +62,8 @@ impl RouteBuilder {
                 End::METHOD,
                 Params::get_route_string()
             );
+            debug!("path: {:#?}", path);
+            debug!("content: {:#?}", json);
             handler(state, path, json).await.map(|x| Json(x))
         };
         let method_function: MethodRouter<Context> = match End::METHOD {

@@ -83,7 +83,7 @@ pub fn update(state: &mut LoginState, message: LoginMsg) -> (Task<LoginMsg>, Opt
         LoginMsg::LoginSuccess => todo!(),
         LoginMsg::RegisterClicked => {
             let input = InCreateUser {
-                name: state.name_input_value.clone(),
+                name: state.register_name_input_value.clone(),
             };
             let new_client = state.client.clone();
             (
