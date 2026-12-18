@@ -1,10 +1,15 @@
 use crate::core;
 use crate::core::CoreMsg;
 use crate::core::CoreState;
+use crate::loading;
+use crate::loading::LoadingAction;
+use crate::loading::LoadingMsg;
+use crate::loading::LoadingState;
 use crate::login;
 use crate::login::LoginAction;
 use crate::login::LoginMsg;
 use crate::login::LoginState;
+use crate::views;
 use crate::websocket;
 use crate::websocket::Event;
 use iced::Element;
@@ -30,12 +35,14 @@ pub fn run() {
 
 #[derive(Debug, Clone)]
 pub enum AppMsg {
+    Loading(LoadingMsg),
     Login(LoginMsg),
     Core(CoreMsg),
 }
 
 #[derive(Debug, Clone)]
 pub enum AppState {
+    Loading(LoadingState),
     Login(LoginState),
     Core(CoreState),
 }
@@ -43,7 +50,7 @@ pub enum AppState {
 fn socket_subscription(_state: &AppState) -> Subscription<AppMsg> {
     Subscription::run(websocket::connect).map(|event| match event {
         websocket::Event::Initialized(websocket) => {
-            AppMsg::Login(LoginMsg::WebSocketInitialized(websocket))
+            AppMsg::Loading(LoadingMsg::WebSocketInitialized(websocket))
         }
         Event::Connected => AppMsg::Login(LoginMsg::WebsocketConnected),
         Event::Disconnected => todo!(),
@@ -58,15 +65,7 @@ fn socket_subscription(_state: &AppState) -> Subscription<AppMsg> {
 
 fn init() -> (AppState, Task<AppMsg>) {
     debug!("initializing state");
-    let state: AppState = AppState::Login(LoginState {
-        client: Client::new(),
-        websocket: None,
-        error: Option::None,
-        ip_input_value: String::from("127.0.0.1:6767"),
-        name_input_value: String::new(),
-        register_ip_input_value: String::from("127.0.0.1:6767"),
-        register_name_input_value: String::new(),
-    });
+    let state: AppState = AppState::Loading(LoadingState { websocket: None });
     return (state, Task::none());
 }
 
@@ -76,6 +75,19 @@ fn update(state: &mut AppState, message: AppMsg) -> Task<AppMsg> {
         message, state
     );
     match message {
+        AppMsg::Loading(m) => match state {
+            AppState::Loading(s) => {
+                let (task, action) = loading::update(s, m);
+                match action {
+                    None => (),
+                    Some(LoadingAction::ToLogin(core_state)) => {
+                        *state = AppState::Login(core_state)
+                    }
+                }
+                task.map(|x| AppMsg::Loading(x))
+            }
+            s => panic!("Invalid State and Message: {:#?}, Login", s),
+        },
         AppMsg::Login(m) => match state {
             AppState::Login(s) => {
                 let (task, action) = login::update(s, m);
@@ -97,8 +109,9 @@ fn update(state: &mut AppState, message: AppMsg) -> Task<AppMsg> {
 fn view(state: &AppState) -> Element<'_, AppMsg> {
     debug!("render view");
     let ele = match state {
-        AppState::Login(s) => login::view(s),
-        AppState::Core(s) => core::view(s),
+        AppState::Loading(s) => views::loading::view(s),
+        AppState::Login(s) => views::login::view(s),
+        AppState::Core(s) => views::core::view(s),
     };
     return container(ele).padding(10).into();
 }

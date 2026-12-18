@@ -1,5 +1,5 @@
-CREATE DATABASE simplechat;
+CREATE USER simplechat_chat_user WITH PASSWORD :'user_password';
 
-CREATE SCHEMA public;
+CREATE DATABASE simplechat_chat OWNER simplechat_chat_user;
 
-CREATE USER app_user WITH PASSWORD 'passwort';
+CREATE SCHEMA IF NOT EXISTS public;

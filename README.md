@@ -4,10 +4,13 @@ stuff you need to install:
 
 just
 tmux
-trunk
-mysql
-
-rust stuff:
-rustup target add wasm32-unknown-unknown
+postgres
 
 development commands are in the justfile
+run
+$ just
+to get a list of the commands
+
+run
+$ just setup
+to install everything

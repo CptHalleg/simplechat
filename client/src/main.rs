@@ -3,7 +3,9 @@ use log::info;
 
 mod app;
 mod core;
+mod loading;
 mod login;
+mod views;
 mod websocket;
 
 fn main() {
