@@ -4,7 +4,9 @@ use server_shared::{database::db_pool, routes::RouteBuilder};
 use shared::{endpoints::*, route::SpecificUserRoute};
 use warp::path;
 
-use crate::handlers::{create_user, get_test, get_user};
+use serde::de::IntoDeserializer;
+use server_shared::routes::AppState;
+use std::sync::Arc;
 //use server_shared::{route, serve_and_run};
 
 mod handlers;
@@ -15,10 +17,14 @@ pub async fn main() {
     info!("Logger initialized!");
 
     let pool = db_pool().await;
-    let app = RouteBuilder::new(pool, String::new())
-        .route(GetUser, get_user)
-        .route(CreateUser, create_user)
-        .route(Test, get_test)
+    let state = AppState {
+        pool,
+        me_url: "".into(),
+    };
+    let app = RouteBuilder::<dyn ProfileStore>::new(Arc::new(state))
+        .route(GetUser)
+        .route(CreateUser)
+        .route(Test)
         .build();
 
     let listener = tokio::net::TcpListener::bind("localhost:3000")

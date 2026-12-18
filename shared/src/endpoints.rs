@@ -1,6 +1,7 @@
 use crate::payloads::*;
 use crate::route::*;
 use std::fmt::Display;
+use std::sync::Arc;
 
 pub enum CrudMethod {
     Create,
@@ -18,12 +19,24 @@ impl Display for CrudMethod {
         }
     }
 }
+
+pub trait Store: Sync + Send {}
+pub trait ProfileStore: Store {}
+pub trait ChatStoreStore: Store {}
+
 pub trait Endpoint {
     const METHOD: CrudMethod;
 
     type Route: Route;
     type Input: PayloadIn;
     type Output: PayloadOut;
+    type Store: Store + ?Sized;
+
+    fn handle(
+        store: Arc<Self::Store>,
+        route: Self::Route,
+        payload: Self::Input,
+    ) -> impl Future<Output = Result<Self::Output, String>> + Send;
 }
 
 pub struct CreateUser;
@@ -33,6 +46,15 @@ impl Endpoint for CreateUser {
     type Route = UsersRoute;
     type Input = InCreateUser;
     type Output = OutCreateUser;
+    type Store = dyn ProfileStore;
+
+    async fn handle(
+        context: Arc<Self::Store>,
+        route: Self::Route,
+        payload: Self::Input,
+    ) -> Result<Self::Output, String> {
+        todo!()
+    }
 }
 
 pub struct Login;
@@ -42,8 +64,16 @@ impl Endpoint for Login {
     type Route = UsersRoute;
     type Input = InCreateUser;
     type Output = OutCreateUser;
-}
+    type Store = dyn ProfileStore;
 
+    async fn handle(
+        context: Arc<Self::Store>,
+        route: Self::Route,
+        payload: Self::Input,
+    ) -> Result<Self::Output, String> {
+        todo!()
+    }
+}
 
 pub struct GetUser;
 impl Endpoint for GetUser {
@@ -52,6 +82,15 @@ impl Endpoint for GetUser {
     type Route = SpecificUserRoute;
     type Input = NoPayload;
     type Output = OutGetUser;
+    type Store = dyn ProfileStore;
+
+    async fn handle(
+        context: Arc<Self::Store>,
+        route: Self::Route,
+        payload: Self::Input,
+    ) -> Result<Self::Output, String> {
+        todo!()
+    }
 }
 
 pub struct Test;
@@ -61,4 +100,13 @@ impl Endpoint for Test {
     type Route = TestRoute;
     type Input = NoPayload;
     type Output = NoPayload;
+    type Store = dyn ProfileStore;
+
+    async fn handle(
+        context: Arc<Self::Store>,
+        route: Self::Route,
+        payload: Self::Input,
+    ) -> Result<Self::Output, String> {
+        todo!()
+    }
 }

@@ -9,34 +9,44 @@ use axum::routing::delete;
 use axum::routing::get;
 use axum::routing::post;
 use axum::routing::put;
-use log::debug;
 use log::info;
 use shared::endpoints::CrudMethod;
 use shared::endpoints::Endpoint;
+use shared::endpoints::ProfileStore;
+use shared::endpoints::Store;
 use shared::path::Path as MyPath;
 use shared::path::pattern_path_string;
 use shared::payloads::PayloadIn;
 use shared::payloads::PayloadOut;
 use shared::route::Route;
 use sqlx::{Pool, Postgres};
+use std::sync::Arc;
 
 #[derive(Clone)]
-pub struct Context {
+pub struct AppState {
     pub pool: Pool<Postgres>,
     pub me_url: String,
 }
 
-pub struct RouteBuilder {
-    router: Router<()>,
+impl Store for AppState {}
+impl ProfileStore for AppState {}
 
-    context: Context,
+pub struct RouteBuilder<S>
+where
+    S: Store + ?Sized,
+{
+    router: Router<()>,
+    state: Arc<S>,
 }
 
-impl RouteBuilder {
-    pub fn new(pool: Pool<Postgres>, me_url: String) -> Self {
+impl<S> RouteBuilder<S>
+where
+    S: Store + ?Sized + 'static,
+{
+    pub fn new(store: Arc<S>) -> Self {
         Self {
             router: Router::new(),
-            context: Context { pool, me_url },
+            state: store,
         }
     }
 
@@ -44,20 +54,18 @@ impl RouteBuilder {
         self.router
     }
 
-    pub fn route<Rou, In, Out, End, Han, Fut>(self, _end: End, handler: Han) -> Self
+    pub fn route<Rou, In, Out, End>(self, _end: End) -> Self
     where
         Rou: Route,
         In: PayloadIn,
         Out: PayloadOut,
-        End: Endpoint<Input = In, Output = Out, Route = Rou>,
-        Han: Fn(Context, Rou::Path, In) -> Fut + Clone + Send + Sync + 'static,
-        Fut: Future<Output = Result<Out, String>> + Send + 'static,
+        End: Endpoint<Input = In, Output = Out, Route = Rou, Store = S>,
     {
         let path_string = pattern_path_string(Rou::Path::get_path_pattern());
         info!("registering {} {}", End::METHOD, path_string);
 
         let new_path_string = path_string.clone();
-        let handler = async move |State(state): State<Context>,
+        let handler = async move |State(state): State<Arc<S>>,
                                   Path(map): Path<HashMap<String, String>>,
                                   Json(json): Json<In>|
                     -> Result<Json<Out>, String> {
@@ -68,9 +76,10 @@ impl RouteBuilder {
                 map
             );
             let path = Rou::Path::construct(&mut map.clone()).unwrap();
-            handler(state, path, json).await.map(|x| Json(x))
+            let route = Rou::new(path);
+            End::handle(state, route, json).await.map(|x| Json(x))
         };
-        let method_function: MethodRouter<Context> = match End::METHOD {
+        let method_function: MethodRouter<Arc<S>> = match End::METHOD {
             CrudMethod::Create => post(handler),
             CrudMethod::Read => get(handler),
             CrudMethod::Update => put(handler),
@@ -79,12 +88,12 @@ impl RouteBuilder {
 
         let x = self.router.route(
             &path_string.clone(),
-            method_function.with_state(self.context.clone()),
+            method_function.with_state(self.state.clone()),
         );
 
-        RouteBuilder {
+        Self {
             router: x,
-            context: self.context,
+            state: self.state,
         }
     }
 }
