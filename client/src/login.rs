@@ -78,10 +78,10 @@ pub fn update(state: &mut LoginState, message: LoginMsg) -> (Task<LoginMsg>, Opt
         LoginMsg::WebsocketConnected => (Task::none(), None),
         LoginMsg::LoginSuccess => todo!(),
         LoginMsg::RegisterClicked => {
-            let input = InCreateUser {
+            let _input = InCreateUser {
                 name: state.register_name_input_value.clone(),
             };
-            let new_client = state.client.clone();
+            let _new_client = state.client.clone();
             (
                 Task::future(async move { todo!() }).map(
                     |result: Result<OutCreateUser, RequestError>| match result {

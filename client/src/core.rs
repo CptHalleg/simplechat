@@ -1,16 +1,6 @@
 use std::sync::Arc;
 
-use iced::Element;
-use iced::Font;
-use iced::Length;
 use iced::Task;
-use iced::font::Weight;
-use iced::widget::column;
-use iced::widget::mouse_area;
-use iced::widget::row;
-use iced::widget::scrollable;
-use iced::widget::text;
-use iced::widget::text_input;
 use shared::types::ClientToServerFrame;
 
 use crate::app::AppMsg;

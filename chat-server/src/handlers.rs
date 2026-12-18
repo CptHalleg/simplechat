@@ -22,8 +22,8 @@ pub fn handle(
 
 fn send_message(
     message: ChatMessage,
-    connection_context: ConnectionContext,
-    context: Context,
+    _connection_context: ConnectionContext,
+    _context: Context,
 ) -> ServerToClientFrame {
     let response_message = ChatMessage {
         content: format!("{} to you!", message.content),

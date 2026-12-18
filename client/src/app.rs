@@ -19,7 +19,6 @@ use iced::Theme;
 use iced::widget::container;
 use log::debug;
 use log::info;
-use reqwest::Client;
 use shared::types::ServerToClientFrame;
 
 pub fn run() {
