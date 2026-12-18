@@ -1,30 +1,59 @@
-use macros::{route_capture, route_constant};
-use serde::{Serialize, de::DeserializeOwned};
+use crate::path::*;
 
-pub trait Route {}
-pub trait RouteSegment<N>: Route
-where
-    N: Route,
-{
-}
-pub trait RouteCapture<N>: RouteSegment<N>
-where
-    N: Route,
-{
-    const NAME: &'static str;
-    type Ty: Serialize + DeserializeOwned;
-}
-pub trait RouteConstant<N>: RouteSegment<N>
-where
-    N: Route,
-{
-    const VALUE: &'static str;
+pub trait Route {
+    type Path: Path;
+    fn new(path: Self::Path) -> Self;
+    fn get_path(&self) -> &Self::Path;
 }
 
-pub struct EndRoute;
-impl Route for EndRoute {}
+pub struct UsersRoute {
+    path: Users,
+}
+impl Route for UsersRoute {
+    type Path = Users;
+    fn new(path: Self::Path) -> Self {
+        Self { path }
+    }
+    fn get_path(&self) -> &Self::Path {
+        &self.path
+    }
+}
 
-route_constant!(Users);
-route_constant!(Communities);
-route_capture!(UserId: u64);
-route_capture!(CommunityId: u32);
+pub struct SpecificUserRoute {
+    path: UserId,
+}
+impl Route for SpecificUserRoute {
+    type Path = UserId;
+    fn new(path: Self::Path) -> Self {
+        Self { path }
+    }
+    fn get_path(&self) -> &Self::Path {
+        &self.path
+    }
+}
+
+pub struct RootRoute {
+    path: PathRoot,
+}
+impl Route for RootRoute {
+    type Path = PathRoot;
+    fn new(path: Self::Path) -> Self {
+        Self { path }
+    }
+    fn get_path(&self) -> &Self::Path {
+        &self.path
+    }
+}
+
+pub struct TestRoute {
+    path: UserId4,
+}
+impl Route for TestRoute {
+    type Path = UserId4;
+    fn new(path: Self::Path) -> Self {
+        Self { path }
+    }
+    fn get_path(&self) -> &Self::Path {
+        &self.path
+    }
+}

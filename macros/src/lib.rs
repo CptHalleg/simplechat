@@ -1,15 +1,10 @@
 use proc_macro::TokenStream;
 use quote::quote;
 use syn::{
-    DeriveInput, Ident, ItemStruct, Token, Type, braced,
+    DeriveInput, Ident, Token, Type,
     parse::{Parse, ParseStream},
     parse_macro_input,
-    punctuated::Punctuated,
-    token::Const,
 };
-
-use crate::SegmendKind::{Capture, Constant};
-use proc_macro2::{Span, TokenStream as TokenStream2};
 
 #[proc_macro_derive(PayloadIn)]
 pub fn derive_payload_in(item: TokenStream) -> TokenStream {
@@ -50,225 +45,167 @@ fn to_snake_case(s: &str) -> String {
 
 struct CaptureInput {
     name: Ident,
-    typ: Type,
+    prev: Ident,
+    typ: Ident,
 }
 impl Parse for CaptureInput {
     fn parse(input: ParseStream) -> syn::Result<Self> {
         let name: Ident = input.parse()?;
-        input.parse::<Token![:]>()?;
-        let typ: Type = input.parse()?;
 
-        Ok(Self { name, typ })
+        input.parse::<Token![<]>()?;
+        let typ: Ident = input.parse()?;
+        input.parse::<Token![>]>()?;
+        input.parse::<Token![:]>()?;
+        let prev: Ident = input.parse()?;
+
+        Ok(Self { name, prev, typ })
     }
 }
 
 #[proc_macro]
-pub fn route_capture(input: TokenStream) -> TokenStream {
+pub fn path_capture(input: TokenStream) -> TokenStream {
     let input = parse_macro_input!(input as CaptureInput);
+
     let name = input.name;
+    let prev = input.prev;
     let typ = input.typ;
 
     let snake_name = to_snake_case(&name.to_string());
 
     let expanded = quote! {
-        pub struct #name<N> {
-            _marker: ::std::marker::PhantomData<N>,
+
+        #[derive(Serialize, Deserialize)]
+        pub struct #name {
+            prev: #prev,
+            value: #typ,
         }
+        impl Path for #name {
+            fn get_path_pattern() -> Vec<PatternSegmentInfo> {
+                let info = PatternSegmentInfo::Capture(String::from(Self::NAME));
+                let mut ret = vec![info];
+                ret.extend(<Self as PathSegment>::Prev::get_path_pattern());
+                ret
+            }
+            fn get_path(&self) -> Vec<SegmentInfo> {
+                let info = SegmentInfo::Capture(self.value.to_string());
+                let mut ret = vec![info];
+                ret.extend(self.prev.get_path());
+                ret
+            }
+            fn construct(map: &mut HashMap<String, String>) -> Result<Self, String> {
+                match map.remove(Self::NAME){
+                    Some(val) => {
+                        match <Self as PathSegment>::Prev::construct(map){
+                            Ok(prev) => {
+                                let result = <Self as PathCapture>::Type::from_str(&val);
+                                match result {
+                                    Ok(parsed) => Ok(Self{prev, value: parsed}),
+                                    Err(err) => Err(err.to_string()),
+                                }
+                            },
+                            Err(err) => Err(err),
+                        }
+                    },
+                    None => Err(format!("missing parameter {}", Self::NAME)),
+                }
+            }
+        }
+        impl PathSegment for #name {
+            type Prev = #prev;
+            fn get_prev(&self) -> &#prev {
+                &self.prev
+            }
+        }
+        impl PathCapture for #name {
+            type Type = #typ;
 
-        impl<N> Route for #name<N> {}
-
-        impl<N> RouteSegment<N> for #name<N>
-        where
-            N: Route,
-        {}
-
-        impl<N> RouteCapture<N> for #name<N>
-        where
-            N: Route,
-        {
             const NAME: &'static str = #snake_name;
-            type Ty = #typ;
+
+            fn new(value: #typ, prev: #prev) -> Self {
+                Self { value, prev }
+            }
         }
     };
 
     TokenStream::from(expanded)
+}
+
+struct ConstInput {
+    name: Ident,
+    prev: Ident,
+}
+impl Parse for ConstInput {
+    fn parse(input: ParseStream) -> syn::Result<Self> {
+        let name: Ident = input.parse()?;
+        input.parse::<Token![:]>()?;
+        let prev: Ident = input.parse()?;
+
+        Ok(Self { name, prev })
+    }
 }
 
 #[proc_macro]
-pub fn route_constant(input: TokenStream) -> TokenStream {
-    let name = parse_macro_input!(input as Ident);
+pub fn path_constant(input: TokenStream) -> TokenStream {
+    let input = parse_macro_input!(input as ConstInput);
 
-    let lower_name = name.to_string().to_lowercase();
+    let name = input.name;
+    let prev = input.prev;
+    let snake_name = to_snake_case(&name.to_string());
 
     let expanded = quote! {
-        pub struct #name<N> {
-            _marker: ::std::marker::PhantomData<N>,
+
+        #[derive(Serialize, Deserialize)]
+        pub struct #name {
+            prev: #prev,
         }
+        impl Path for #name {
+            fn get_path_pattern() -> Vec<PatternSegmentInfo> {
+                let info = PatternSegmentInfo::Constant(String::from(Self::VALUE));
+                let mut ret = vec![info];
+                ret.extend(<Self as PathSegment>::Prev::get_path_pattern());
+                ret
+            }
+            fn get_path(&self) -> Vec<SegmentInfo> {
+                let info = SegmentInfo::Constant(String::from(Self::VALUE));
+                let mut ret = vec![info];
+                ret.extend(self.prev.get_path());
+                ret
+            }
+            fn construct(map: &mut HashMap<String, String>) -> Result<Self, String> {
+                match <Self as PathSegment>::Prev::construct(map){
+                    Ok(prev) => Ok(Self{prev}),
+                    Err(err) => Err(err),
+                }
+            }
+        }
+        impl PathSegment for #name {
+            type Prev = #prev;
+            fn get_prev(&self) -> &#prev {
+                &self.prev
+            }
+        }
+        impl PathConstant for #name {
+            const VALUE: &'static str = #snake_name;
 
-        impl<N> Route for #name<N> {}
-
-        impl<N> RouteSegment<N> for #name<N>
-        where
-            N: Route,
-        {}
-
-        impl<N> RouteConstant<N> for #name<N>
-        where
-            N: Route,
-        {
-            const VALUE: &'static str = #lower_name;
+            fn new(prev: #prev) -> Self {
+                Self { prev }
+            }
         }
     };
 
     TokenStream::from(expanded)
 }
 
-fn build_path(segments: Vec<Segment>) -> TokenStream2 {
-    let mut format_parts = Vec::new();
-    let mut arguments = Vec::new();
-
-    let idents: Vec<Ident> = segments.iter().map(|seg| seg.ident.clone()).collect();
-
-    for (i, seg) in segments.iter().enumerate() {
-        format_parts.push("{}");
-
-        let ident = build_generic2(idents[i..].to_vec());
-        println!("{}", ident.to_string());
-        match seg.kind {
-            Constant => {
-                arguments.push(quote! {
-                    #ident::VALUE
-                });
-            }
-
-            Capture => {
-                arguments.push(quote! {
-                    #ident::NAME
-                });
-            }
-        }
-    }
-
-    let format_string = format!("/{}", format_parts.join("/"));
-
-    quote! {
-        format!(#format_string, #(#arguments),*)
-    }
+struct RouteInput {
+    name: Ident,
+    path: Ident,
 }
-
-fn build_generic2(idents: Vec<Ident>) -> TokenStream2 {
-    let mut ret = quote! { EndRoute };
-    for ident in idents.iter().rev() {
-        ret = quote! {
-            #ident::<#ret>
-        };
-    }
-    ret
-}
-
-fn build_generic(idents: Vec<Ident>) -> TokenStream2 {
-    let mut ret = quote! { EndRoute };
-    for ident in idents.iter().rev() {
-        ret = quote! {
-            #ident<#ret>
-        };
-    }
-    ret
-}
-
-fn check_struct(segments: Vec<Segment>, item: ItemStruct) -> TokenStream2 {
-    let fields = item
-        .fields
-        .into_iter()
-        .filter(|x| x.ident.is_some())
-        .map(|x| (x.ident.unwrap(), x.ty))
-        .collect::<Vec<(Ident, Type)>>();
-    let captures = segments
-        .into_iter()
-        .filter(|x| match x.kind {
-            Capture => true,
-            Constant => false,
-        })
-        .map(|x| x.ident.to_string());
-
-    quote! {
-        assert!(true, "test");
-    }
-}
-
-#[derive(Clone)]
-enum SegmendKind {
-    Constant,
-    Capture,
-}
-
-#[derive(Clone)]
-struct Segment {
-    ident: Ident,
-    kind: SegmendKind,
-}
-impl Parse for Segment {
+impl Parse for RouteInput {
     fn parse(input: ParseStream) -> syn::Result<Self> {
-        if input.peek(syn::token::Brace) {
-            let content;
-            braced!(content in input);
+        let name: Ident = input.parse()?;
+        input.parse::<Token![:]>()?;
+        let path: Ident = input.parse()?;
 
-            let ident: Ident = content.parse()?;
-
-            Ok(Self {
-                ident,
-                kind: SegmendKind::Capture,
-            })
-        } else {
-            let ident: Ident = input.parse()?;
-
-            Ok(Self {
-                ident,
-                kind: SegmendKind::Constant,
-            })
-        }
+        Ok(Self { name, path })
     }
-}
-
-struct ParamsInput {
-    identifiers: Punctuated<Segment, Token![,]>,
-}
-
-impl Parse for ParamsInput {
-    fn parse(input: ParseStream) -> syn::Result<Self> {
-        Ok(Self {
-            identifiers: Punctuated::<Segment, Token![,]>::parse_terminated(input)?,
-        })
-    }
-}
-
-#[proc_macro_attribute]
-pub fn params(attr: TokenStream, item: TokenStream) -> TokenStream {
-    let item = parse_macro_input!(item as ItemStruct);
-
-    let input = parse_macro_input!(attr as ParamsInput);
-    let route = build_path(input.identifiers.iter().cloned().collect());
-    let generic = build_generic(
-        input
-            .identifiers
-            .iter()
-            .map(|seg| seg.ident.clone())
-            .collect::<Vec<Ident>>(),
-    );
-
-    let ident = &item.ident;
-    let check_fn_name = to_snake_case(&format!("__check{}", ident.to_string()));
-    let check_fn_ident = Ident::new(&check_fn_name, Span::call_site());
-
-    let check_struct = check_struct(input.identifiers.iter().cloned().collect(), item.clone());
-    quote! {
-        #item
-
-        impl Parameters<#generic> for #ident {
-            fn get_route_string() -> String {
-                #route
-            }
-        }
-    }
-    .into()
 }

@@ -1,62 +1,82 @@
-use crate::types::User;
+use std::{collections::HashMap, str::FromStr};
 
-trait Path {}
-trait PathSegment: Path {
+use macros::{path_capture, path_constant};
+use serde::{Deserialize, Serialize, de::DeserializeOwned};
+
+pub fn path_string(vec: Vec<SegmentInfo>) -> String {
+    vec.iter()
+        .map(|x| match x {
+            SegmentInfo::Constant(value) => value.clone(),
+            SegmentInfo::Capture(name) => format!("{{{}}}", name),
+        })
+        .rev()
+        .fold(String::new(), |acc, x| format!("{}/{}", acc, x))
+}
+
+pub fn pattern_path_string(vec: Vec<PatternSegmentInfo>) -> String {
+    vec.iter()
+        .map(|x| match x {
+            PatternSegmentInfo::Constant(value) => value.clone(),
+            PatternSegmentInfo::Capture(name) => format!("{{{}}}", name),
+        })
+        .rev()
+        .fold(String::new(), |acc, x| format!("{}/{}", acc, x))
+}
+
+pub enum SegmentInfo {
+    Constant(String),
+    Capture(String),
+}
+
+pub enum PatternSegmentInfo {
+    Constant(String),
+    Capture(String),
+}
+
+pub trait Path: Serialize + DeserializeOwned + 'static {
+    fn get_path_pattern() -> Vec<PatternSegmentInfo>;
+    fn get_path(&self) -> Vec<SegmentInfo>;
+    fn construct(map: &mut HashMap<String, String>) -> Result<Self, String>;
+}
+
+pub trait PathSegment: Path {
     type Prev: Path;
     fn get_prev(&self) -> &Self::Prev;
 }
-trait PathConstant: PathSegment {
+
+pub trait PathConstant: PathSegment {
     const VALUE: &'static str;
     fn new(prev: Self::Prev) -> Self;
 }
-trait PathCapture: PathSegment {
-    type Type;
+
+pub trait PathCapture: PathSegment {
+    type Type: ToString + FromStr;
     const NAME: &'static str;
     fn new(value: Self::Type, prev: Self::Prev) -> Self;
 }
 
-struct PathRoot;
-impl Path for PathRoot {}
-
-struct Users {
-    prev: PathRoot,
-}
-impl Path for Users {}
-impl PathSegment for Users {
-    type Prev = PathRoot;
-    fn get_prev(&self) -> &PathRoot {
-        &self.prev
+#[derive(Serialize, Deserialize)]
+pub struct PathRoot;
+impl Path for PathRoot {
+    fn get_path_pattern() -> Vec<PatternSegmentInfo> {
+        vec![]
     }
-}
-impl PathConstant for Users {
-    const VALUE: &'static str = "Users";
 
-    fn new(prev: PathRoot) -> Self {
-        Self { prev }
+    fn get_path(&self) -> Vec<SegmentInfo> {
+        vec![]
+    }
+
+    fn construct(map: &mut HashMap<String, String>) -> Result<Self, String> {
+        Ok(PathRoot)
     }
 }
 
-struct UserId {
-    prev: Users,
-    value: u64,
-}
-impl Path for UserId {}
-impl PathSegment for UserId {
-    type Prev = Users;
-    fn get_prev(&self) -> &Users {
-        &self.prev
-    }
-}
-impl PathCapture for UserId {
-    type Type = u64;
+path_constant!(Users : PathRoot);
+path_capture!(UserId<u64> : Users);
 
-    const NAME: &'static str = "user_id";
-
-    fn new(value: u64, prev: Users) -> Self {
-        Self { value, prev }
-    }
-}
-
-fn test() {
-    let x: UserId = UserId::new(23, Users::new(PathRoot));
-}
+path_constant!(Users2 : UserId);
+path_capture!(UserId2<u64> : Users2);
+path_constant!(Users3 : UserId2);
+path_capture!(UserId3<u64> : Users3);
+path_constant!(Users4 : UserId3);
+path_capture!(UserId4<u64> : Users4);

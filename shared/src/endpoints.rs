@@ -1,13 +1,6 @@
-use std::fmt::Display;
-
-use crate::parameters::GetUserParams;
-use crate::parameters::NoParams;
-use crate::parameters::Parameters;
 use crate::payloads::*;
-use crate::route::EndRoute;
-use crate::route::Route;
-use crate::route::UserId;
-use crate::route::Users;
+use crate::route::*;
+use std::fmt::Display;
 
 pub enum CrudMethod {
     Create,
@@ -29,37 +22,43 @@ pub trait Endpoint {
     const METHOD: CrudMethod;
 
     type Route: Route;
-    type Parameters: Parameters<Self::Route>;
     type Input: PayloadIn;
     type Output: PayloadOut;
 }
 
-pub struct CreateUserProfileEndpoint;
-impl Endpoint for CreateUserProfileEndpoint {
+pub struct CreateUser;
+impl Endpoint for CreateUser {
     const METHOD: CrudMethod = CrudMethod::Create;
 
-    type Route = Users<EndRoute>;
-    type Parameters = NoParams;
+    type Route = UsersRoute;
     type Input = InCreateUser;
     type Output = OutCreateUser;
 }
 
-pub struct GetUserProfileEndpoint;
-impl Endpoint for GetUserProfileEndpoint {
+pub struct Login;
+impl Endpoint for Login {
     const METHOD: CrudMethod = CrudMethod::Read;
 
-    type Route = Users<UserId<EndRoute>>;
-    type Parameters = GetUserParams;
+    type Route = UsersRoute;
+    type Input = InCreateUser;
+    type Output = OutCreateUser;
+}
+
+
+pub struct GetUser;
+impl Endpoint for GetUser {
+    const METHOD: CrudMethod = CrudMethod::Read;
+
+    type Route = SpecificUserRoute;
     type Input = NoPayload;
     type Output = OutGetUser;
 }
 
-pub struct TestProfileEndpoint;
-impl Endpoint for TestProfileEndpoint {
+pub struct Test;
+impl Endpoint for Test {
     const METHOD: CrudMethod = CrudMethod::Read;
 
-    type Route = EndRoute;
-    type Parameters = NoParams;
+    type Route = TestRoute;
     type Input = NoPayload;
     type Output = NoPayload;
 }
