@@ -1,7 +1,7 @@
 use axum::{Router, routing::get};
 use log::info;
 use server_shared::{database::db_pool, routes::RouteBuilder};
-use shared::endpoints::{CreateUserProfileEndpoint, GetUserProfileEndpoint, TestProfileEndpoint};
+use shared::{endpoints::*, route::SpecificUserRoute};
 use warp::path;
 
 use crate::handlers::{create_user, get_test, get_user};
@@ -16,9 +16,9 @@ pub async fn main() {
 
     let pool = db_pool().await;
     let app = RouteBuilder::new(pool, String::new())
-        .route(CreateUserProfileEndpoint, create_user)
-        .route(GetUserProfileEndpoint, get_user)
-        .route(TestProfileEndpoint, get_test)
+        .route(GetUser, get_user)
+        .route(CreateUser, create_user)
+        .route(Test, get_test)
         .build();
 
     let listener = tokio::net::TcpListener::bind("localhost:3000")

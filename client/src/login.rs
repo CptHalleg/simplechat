@@ -2,9 +2,17 @@ use std::sync::Arc;
 
 use iced::Task;
 use reqwest::Client;
-use shared::endpoints::CreateUserProfileEndpoint;
+use shared::endpoints::CreateUser;
+use shared::path::PathCapture;
+use shared::path::PathConstant;
+use shared::path::PathRoot;
+use shared::path::Users;
 use shared::payloads::InCreateUser;
+use shared::request::RequestError;
 use shared::request::request;
+use shared::route::Route;
+use shared::route::UsersRoute;
+use shared::types::UserHandle;
 
 use crate::core::CoreState;
 use crate::login::LoginMsg::Error;
@@ -87,13 +95,12 @@ pub fn update(state: &mut LoginState, message: LoginMsg) -> (Task<LoginMsg>, Opt
             };
             let new_client = state.client.clone();
             (
-                Task::future(
-                    async move { request(CreateUserProfileEndpoint, new_client, input).await },
-                )
-                .map(|result| match result {
-                    Ok(user) => RegisterSuccess(user),
-                    Err(_) => Error(String::from("failed to create user")),
-                }),
+                Task::future(async move { todo!() }).map(
+                    |result: Result<OutCreateUser, RequestError>| match result {
+                        Ok(user) => RegisterSuccess(user),
+                        Err(_) => Error(String::from("failed to create user")),
+                    },
+                ),
                 None,
             )
         }
