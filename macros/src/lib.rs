@@ -1,7 +1,7 @@
 use proc_macro::TokenStream;
 use quote::quote;
 use syn::{
-    DeriveInput, Ident, Token, Type,
+    DeriveInput, Ident, Token,
     parse::{Parse, ParseStream},
     parse_macro_input,
 };
@@ -41,6 +41,44 @@ fn to_snake_case(s: &str) -> String {
     }
 
     result
+}
+
+struct RouteInput {
+    name: Ident,
+    path: Ident,
+}
+impl Parse for RouteInput {
+    fn parse(input: ParseStream) -> syn::Result<Self> {
+        let name: Ident = input.parse()?;
+        input.parse::<Token![:]>()?;
+        let path: Ident = input.parse()?;
+
+        Ok(Self { name, path })
+    }
+}
+#[proc_macro]
+pub fn route(input: TokenStream) -> TokenStream {
+    let input = parse_macro_input!(input as RouteInput);
+
+    let name = input.name;
+    let path = input.path;
+
+    let expanded = quote!(
+        pub struct #name {
+            path: #path,
+        }
+        impl Route for #name {
+            type Path = #path;
+            fn new(path: Self::Path) -> Self {
+                Self { path }
+            }
+            fn get_path(&self) -> &Self::Path {
+                &self.path
+            }
+        }
+    );
+
+    TokenStream::from(expanded)
 }
 
 struct CaptureInput {
@@ -194,18 +232,4 @@ pub fn path_constant(input: TokenStream) -> TokenStream {
     };
 
     TokenStream::from(expanded)
-}
-
-struct RouteInput {
-    name: Ident,
-    path: Ident,
-}
-impl Parse for RouteInput {
-    fn parse(input: ParseStream) -> syn::Result<Self> {
-        let name: Ident = input.parse()?;
-        input.parse::<Token![:]>()?;
-        let path: Ident = input.parse()?;
-
-        Ok(Self { name, path })
-    }
 }

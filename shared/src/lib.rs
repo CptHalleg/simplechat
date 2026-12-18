@@ -1,5 +1,6 @@
+pub mod concrete;
 pub mod constants;
-pub mod endpoints;
+pub mod endpoint;
 pub mod path;
 pub mod payloads;
 pub mod request;

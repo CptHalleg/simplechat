@@ -1,26 +1,14 @@
-use std::sync::Arc;
-
-use iced::Task;
-use reqwest::Client;
-use shared::endpoints::CreateUser;
-use shared::path::PathCapture;
-use shared::path::PathConstant;
-use shared::path::PathRoot;
-use shared::path::Users;
-use shared::payloads::InCreateUser;
-use shared::request::RequestError;
-use shared::request::request;
-use shared::route::Route;
-use shared::route::UsersRoute;
-use shared::types::UserHandle;
-
 use crate::core::CoreState;
 use crate::login::LoginMsg::Error;
 use crate::login::LoginMsg::RegisterSuccess;
 use crate::login::StatusDisplay::Info;
 use crate::websocket::Instruction::Connect;
 use crate::websocket::WebSocket;
+use iced::Task;
+use reqwest::Client;
+use shared::payloads::InCreateUser;
 use shared::payloads::OutCreateUser;
+use shared::request::RequestError;
 
 pub enum LoginAction {
     ToCore(CoreState),

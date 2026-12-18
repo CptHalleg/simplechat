@@ -1,11 +1,9 @@
-use std::{fmt::format, path::StripPrefixError};
-
-use crate::path::{Path, SegmentInfo, path_string, pattern_path_string};
+use crate::path::{Path, path_string};
 use log::info;
 use reqwest::Client;
 
 use crate::{
-    endpoints::{CrudMethod, Endpoint},
+    endpoint::{CrudMethod, Endpoint},
     payloads::{PayloadIn, PayloadOut},
     request::RequestError::{Invalid, NoConnection},
     route::Route,

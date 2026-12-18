@@ -1,7 +1,5 @@
-use std::{collections::HashMap, str::FromStr};
-
-use macros::{path_capture, path_constant};
 use serde::{Deserialize, Serialize, de::DeserializeOwned};
+use std::{collections::HashMap, str::FromStr};
 
 pub fn path_string(vec: Vec<SegmentInfo>) -> String {
     vec.iter()
@@ -66,17 +64,7 @@ impl Path for PathRoot {
         vec![]
     }
 
-    fn construct(map: &mut HashMap<String, String>) -> Result<Self, String> {
+    fn construct(_map: &mut HashMap<String, String>) -> Result<Self, String> {
         Ok(PathRoot)
     }
 }
-
-path_constant!(Users : PathRoot);
-path_capture!(UserId<u64> : Users);
-
-path_constant!(Users2 : UserId);
-path_capture!(UserId2<u64> : Users2);
-path_constant!(Users3 : UserId2);
-path_capture!(UserId3<u64> : Users3);
-path_constant!(Users4 : UserId3);
-path_capture!(UserId4<u64> : Users4);

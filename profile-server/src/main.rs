@@ -1,15 +1,9 @@
-use axum::{Router, routing::get};
 use log::info;
-use server_shared::{database::db_pool, routes::RouteBuilder};
-use shared::{endpoints::*, route::SpecificUserRoute};
-use warp::path;
-
-use serde::de::IntoDeserializer;
 use server_shared::routes::AppState;
+use server_shared::{database::db_pool, routes::RouteBuilder};
+use shared::{concrete::profile_endpoints::*, endpoint::*};
 use std::sync::Arc;
 //use server_shared::{route, serve_and_run};
-
-mod handlers;
 
 #[tokio::main]
 pub async fn main() {
@@ -22,9 +16,7 @@ pub async fn main() {
         me_url: "".into(),
     };
     let app = RouteBuilder::<dyn ProfileStore>::new(Arc::new(state))
-        .route(GetUser)
-        .route(CreateUser)
-        .route(Test)
+        .route(Register)
         .build();
 
     let listener = tokio::net::TcpListener::bind("localhost:3000")
