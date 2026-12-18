@@ -9,9 +9,15 @@ use iced::widget::container;
 use iced::widget::text;
 use iced::widget::text_input;
 use reqwest::Client;
-use shared::endpoints::CreateUserProfileEndpoint;
+use shared::endpoints::CreateUser;
+use shared::path::PathCapture;
+use shared::path::PathConstant;
+use shared::path::PathRoot;
+use shared::path::Users;
 use shared::payloads::InCreateUser;
 use shared::request::request;
+use shared::route::Route;
+use shared::route::UsersRoute;
 use shared::types::UserHandle;
 
 use crate::app::AppMsg;
@@ -96,7 +102,13 @@ pub fn update(state: &mut LoginState, message: LoginMsg) -> (Task<LoginMsg>, Opt
             let new_client = state.client.clone();
             (
                 Task::future(async move {
-                    let _ = request(CreateUserProfileEndpoint, new_client, input).await;
+                    let _ = request(
+                        CreateUser,
+                        new_client,
+                        UsersRoute::new(Users::new(PathRoot)),
+                        input,
+                    )
+                    .await;
                 })
                 .discard(),
                 None,

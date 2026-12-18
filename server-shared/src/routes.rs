@@ -1,3 +1,5 @@
+use std::collections::HashMap;
+
 use axum::Json;
 use axum::Router;
 use axum::extract::Path;
@@ -8,11 +10,10 @@ use axum::routing::get;
 use axum::routing::post;
 use axum::routing::put;
 use log::info;
-use serde::de::DeserializeOwned;
-use serde::ser::Serialize;
 use shared::endpoints::CrudMethod;
 use shared::endpoints::Endpoint;
-use shared::parameters::Parameters;
+use shared::path::Path as MyPath;
+use shared::path::pattern_path_string;
 use shared::payloads::PayloadIn;
 use shared::payloads::PayloadOut;
 use shared::route::Route;
@@ -42,27 +43,30 @@ impl RouteBuilder {
         self.router
     }
 
-    pub fn route<Rout, Params, In, Out, End, Han, Fut>(self, _end: End, handler: Han) -> Self
+    pub fn route<Rou, In, Out, End, Han, Fut>(self, _end: End, handler: Han) -> Self
     where
-        Rout: Route,
-        Params: Parameters<Rout>,
+        Rou: Route,
         In: PayloadIn,
         Out: PayloadOut,
-        End: Endpoint<Input = In, Output = Out, Parameters = Params, Route = Rout>,
-        Han: Fn(Context, Params, In) -> Fut + Clone + Send + Sync + 'static,
+        End: Endpoint<Input = In, Output = Out, Route = Rou>,
+        Han: Fn(Context, Rou::Path, In) -> Fut + Clone + Send + Sync + 'static,
         Fut: Future<Output = Result<Out, String>> + Send + 'static,
     {
-        info!("registering {} {}", End::METHOD, Params::get_route_string());
+        let path_string = pattern_path_string(Rou::Path::get_path_pattern());
+        info!("registering {} {}", End::METHOD, path_string);
 
+        let new_path_string = path_string.clone();
         let handler = async move |State(state): State<Context>,
-                                  Path(path): Path<Params>,
+                                  Path(map): Path<HashMap<String, String>>,
                                   Json(json): Json<In>|
                     -> Result<Json<Out>, String> {
             info!(
-                "recieved request at {} {}",
+                "recieved request at {} {} params: {:#?}",
                 End::METHOD,
-                Params::get_route_string()
+                new_path_string,
+                map
             );
+            let path = Rou::Path::construct(&mut map.clone()).unwrap();
             handler(state, path, json).await.map(|x| Json(x))
         };
         let method_function: MethodRouter<Context> = match End::METHOD {
@@ -73,7 +77,7 @@ impl RouteBuilder {
         };
 
         let x = self.router.route(
-            &Params::get_route_string(),
+            &path_string.clone(),
             method_function.with_state(self.context.clone()),
         );
 

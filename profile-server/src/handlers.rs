@@ -1,20 +1,22 @@
-use axum::Json;
-use axum::extract::Path;
-use axum::extract::State;
 use server_shared::routes::Context;
-use shared::parameters::GetUserParams;
-use shared::parameters::NoParams;
+use shared::path::PathRoot;
+use shared::path::UserId;
+use shared::path::UserId4;
+use shared::path::Users;
 use shared::payloads::InCreateUser;
 use shared::payloads::NoPayload;
 use shared::payloads::OutCreateUser;
 use shared::payloads::OutGetUser;
+use shared::route::SpecificUserRoute;
+use shared::route::TestRoute;
+use shared::route::UsersRoute;
 use shared::types::User;
 
 use shared::types::UserHandle;
 
 pub async fn create_user(
     context: Context,
-    _: NoParams,
+    _: Users,
     payload: InCreateUser,
 ) -> Result<OutCreateUser, String> {
     /*let result = sqlx::query!(
@@ -44,7 +46,7 @@ pub async fn create_user(
 
 pub async fn get_user(
     context: Context,
-    _: GetUserParams,
+    _: UserId,
     payload: NoPayload,
 ) -> Result<OutGetUser, String> {
     let out = OutGetUser {
@@ -61,7 +63,7 @@ pub async fn get_user(
 
 pub async fn get_test(
     context: Context,
-    _: NoParams,
+    _: UserId4,
     payload: NoPayload,
 ) -> Result<NoPayload, String> {
     Ok(NoPayload)
