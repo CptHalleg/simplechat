@@ -1,0 +1,98 @@
+:root {
+    --charcoal-blue: #2c3849ff;
+    --charcoal-blue-2: #303e4dff;
+    --charcoal-blue-3: #4a5664ff;
+    --pale-slate: #b3b8c4ff;
+    --white: #ffffffff;
+    --dusty-mauve: #b04c58ff;
+    --radioactive-grass: #94e864ff;
+    --muted-teal: #78af8fff;
+}
+
+.auth-background {
+    background-color: var(--charcoal-blue);
+}
+
+.auth-card {
+    background-color: var(--charcoal-blue-3);
+    padding: 2rem;
+    border-radius: 1rem;
+}
+
+.text-field::placeholder {
+    font-style: italic;
+    color: var(--charcoal-blue-3);
+    opacity: 1;
+}
+
+.text-field {
+    box-sizing: border-box;
+    width: 100%;
+}
+
+.basic-element {
+    border: 1px solid var(--charcoal-blue);
+    box-shadow: none;
+    border-radius: 1rem;
+    min-height: 2rem;
+    background: var(--white);
+    color: var(--charcoal-blue);
+    padding-left: 1rem;
+    padding-right: 1rem;
+}
+
+.basic-element:focus-visible {
+    outline: 2px solid var(--radioactive-grass);
+    outline-offset: 2px;
+}
+
+.text-field-error {
+    color: var(--dusty-mauve);
+    font-weight: bold;
+}
+
+.text-field-error:focus-visible {
+    outline: 2px solid var(--dusty-mauve);
+    outline-offset: 2px;
+}
+
+.button:active {
+    background: var(--radioactive-grass);
+}
+
+.primary-button {
+    background: var(--muted-teal)
+}
+
+.tab-inner {
+    display: flex;
+    padding-left: 1rem;
+    padding-right: 1rem;
+    padding-top: 0.1rem;
+    padding-bottom: 0.1rem;
+    background-color: var(--white);
+    border-radius: 1rem;
+    gap: 1rem;
+}
+
+.tab-button {
+    border: none;
+    box-shadow: none;
+    background-color: var(--pale-slate);
+    border-radius: 1rem;
+    height: 2rem;
+    padding-left: 1rem;
+    padding-right: 1rem;
+    font-weight: bold;
+}
+
+.tab-button:active {
+    background: var(--radioactive-grass);
+}
+
+.error-banner {
+    background: var(--dusty-mauve);
+    border-radius: 1rem;
+    padding: 1rem;
+    color: var(--white)
+}
