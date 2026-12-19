@@ -1,5 +1,4 @@
 use dioxus::prelude::*;
-use std::str::FromStr;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum InputType {

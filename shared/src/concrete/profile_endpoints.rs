@@ -1,5 +1,3 @@
-pub struct Register;
-
 use crate::endpoint::CrudMethod;
 use crate::endpoint::Endpoint;
 use crate::endpoint::ProfileStore;
@@ -22,36 +20,11 @@ use std::{collections::HashMap, str::FromStr};
 
 path_constant!(Users : PathRoot);
 path_capture!(UserId<u64> : Users);
-
 route!(UsersRoute : Users);
+route!(RootRoute : PathRoot);
 
-pub struct SpecificUserRoute {
-    path: UserId,
-}
-impl Route for SpecificUserRoute {
-    type Path = UserId;
-    fn new(path: Self::Path) -> Self {
-        Self { path }
-    }
-    fn get_path(&self) -> &Self::Path {
-        &self.path
-    }
-}
-
-pub struct RootRoute {
-    path: PathRoot,
-}
-impl Route for RootRoute {
-    type Path = PathRoot;
-    fn new(path: Self::Path) -> Self {
-        Self { path }
-    }
-    fn get_path(&self) -> &Self::Path {
-        &self.path
-    }
-}
-
-impl Endpoint for Register {
+pub struct RegisterEndpoint;
+impl Endpoint for RegisterEndpoint {
     const METHOD: CrudMethod = CrudMethod::Create;
 
     type Route = UsersRoute;
@@ -68,8 +41,8 @@ impl Endpoint for Register {
     }
 }
 
-pub struct Login;
-impl Endpoint for Login {
+pub struct LoginEndpoint;
+impl Endpoint for LoginEndpoint {
     const METHOD: CrudMethod = CrudMethod::Read;
 
     type Route = UsersRoute;

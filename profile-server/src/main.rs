@@ -16,7 +16,7 @@ pub async fn main() {
         me_url: "".into(),
     };
     let app = RouteBuilder::<dyn ProfileStore>::new(Arc::new(state))
-        .route(Register)
+        .route(RegisterEndpoint)
         .build();
 
     let listener = tokio::net::TcpListener::bind("localhost:3000")

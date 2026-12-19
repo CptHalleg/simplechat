@@ -29,7 +29,11 @@ pub struct AppState {
 }
 
 impl Store for AppState {}
-impl ProfileStore for AppState {}
+impl ProfileStore for AppState {
+    fn createUser(&self) {
+        todo!()
+    }
+}
 
 pub struct RouteBuilder<S>
 where

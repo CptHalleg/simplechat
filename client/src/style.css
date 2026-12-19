@@ -20,7 +20,7 @@ body {
     gap: 1rem;
 }
 
-.tab-outer {
+.tabs-outer {
     display: flex;
     width: 100%;
     justify-content: center;

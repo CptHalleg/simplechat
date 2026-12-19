@@ -48,7 +48,10 @@
 
 .text-field-error {
     color: var(--dusty-mauve);
-    font-weight: bold;
+}
+
+.text-field-error::placeholder {
+    color: var(--dusty-mauve);
 }
 
 .text-field-error:focus-visible {
@@ -64,7 +67,7 @@
     background: var(--muted-teal)
 }
 
-.tab-inner {
+.tabs-inner {
     display: flex;
     padding-left: 1rem;
     padding-right: 1rem;
