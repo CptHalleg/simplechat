@@ -2,19 +2,24 @@ use crate::components::Tabs;
 use crate::components::button::PrimaryButton;
 use crate::components::container::Body;
 use crate::components::text_field::{Autocomplete, InputType, TextField};
-use crate::store::ProfileServer;
+use crate::store::AuthServer;
 use dioxus::prelude::*;
-use shared::concrete::profile_endpoints::LoginEndpoint;
-use shared::payloads::InCreateUser;
-
-#[derive(Clone, Debug)]
-struct AuthSubmission {
-    name: String,
-    password: String,
-}
+use shared::concrete::auth_endpoints::Auth;
+use shared::concrete::auth_endpoints::Login;
+use shared::concrete::auth_endpoints::LoginEndpoint;
+use shared::concrete::auth_endpoints::LoginIn;
+use shared::concrete::auth_endpoints::LoginRoute;
+use shared::concrete::auth_endpoints::Register;
+use shared::concrete::auth_endpoints::RegisterEndpoint;
+use shared::concrete::auth_endpoints::RegisterIn;
+use shared::concrete::auth_endpoints::RegisterRoute;
+use shared::path::PathConstant;
+use shared::path::PathRoot;
+use shared::route::Route;
+use shared::types::UserHandle;
 
 #[component]
-fn Register(on_submit: EventHandler<AuthSubmission>) -> Element {
+fn RegisterPanel() -> Element {
     let server = use_signal(|| String::from("localhost"));
 
     let name = use_signal(String::new);
@@ -72,27 +77,39 @@ fn Register(on_submit: EventHandler<AuthSubmission>) -> Element {
             PrimaryButton {
                 label: "Create account",
                 onclick: move |_| {
-                    on_submit.call(AuthSubmission {
-                        name: name(),
-                        password: password(),
-                    })
-                },
+                    spawn(async move {
+                        let mut auth_server = AuthServer::new();
+                        let route = RegisterRoute::new(Register::new(Auth::new(PathRoot)));
+
+                        let data =
+                            RegisterIn {
+                                handle:
+                                    UserHandle{
+                                        server: server.read().as_str().into(),
+                                        user_name: name.read().as_str().into()
+                                    },
+                                password: password.read().as_str().into()
+                            };
+
+                        match auth_server
+                            .send(RegisterEndpoint, route, data)
+                            .await
+                        {
+                            Ok(response) => println!("Register response: {response:?}"),
+                            Err(error) => println!("Register request failed: {error}"),
+                        }
+                    });
+                }
             }
         }
     }
 }
 
 #[component]
-fn Login(on_submit: EventHandler<AuthSubmission>) -> Element {
+fn LoginPanel() -> Element {
     let server = use_signal(|| String::from("localhost"));
     let name = use_signal(String::new);
     let password = use_signal(String::new);
-
-    let error = use_signal(|| Some("Ouchie owie error".into()));
-
-    let mut profile_server = ProfileServer {};
-
-    profile_server.send(LoginEndpoint, InCreateUser { name: "".into() });
 
     rsx! {
         Body {
@@ -101,7 +118,6 @@ fn Login(on_submit: EventHandler<AuthSubmission>) -> Element {
                 input_type: InputType::Text,
                 autocomplete: Autocomplete::Name,
                 current_value: server,
-                error: error
             }
             TextField {
                 placeholder: "Username",
@@ -118,10 +134,24 @@ fn Login(on_submit: EventHandler<AuthSubmission>) -> Element {
             PrimaryButton {
                 label: "Sign in",
                 onclick: move |_| {
-                    on_submit.call(AuthSubmission {
-                        name: name (),
-                        password: password(),
-                    })
+                    spawn(async move {
+                        let mut auth_server = AuthServer::new();
+                        let route = LoginRoute::new(Login::new(Auth::new(PathRoot)));
+
+                        let data =
+                            LoginIn {
+                                name: name.read().as_str().into(),
+                                password: password.read().as_str().into()
+                            };
+
+                        match auth_server
+                            .send(LoginEndpoint, route, data)
+                            .await
+                        {
+                            Ok(response) => println!("Login response: {response:?}"),
+                            Err(error) => println!("Login request failed: {error}"),
+                        }
+                    });
                 },
             }
         }
@@ -129,9 +159,8 @@ fn Login(on_submit: EventHandler<AuthSubmission>) -> Element {
 }
 
 #[component]
-pub fn Auth() -> Element {
+pub fn AuthPanel() -> Element {
     let is_registering = use_signal(|| false);
-    let mut notice = use_signal(String::new);
 
     rsx! {
         style {{
@@ -150,17 +179,9 @@ pub fn Auth() -> Element {
                         current_value: is_registering
                     }
                     if is_registering() {
-                        Register {
-                            on_submit: move |credentials: AuthSubmission| {
-                                notice.set(format!("register {:#?}", credentials))
-                            },
-                        }
+                        RegisterPanel {}
                     } else {
-                        Login {
-                            on_submit: move |credentials: AuthSubmission| {
-                                notice.set(format!("login {:#?}", credentials))
-                            },
-                        }
+                        LoginPanel {}
                     }
                 }
             }

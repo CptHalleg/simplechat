@@ -1,9 +1,7 @@
-use crate::endpoint::ChatStore;
 use crate::endpoint::CrudMethod;
 use crate::endpoint::Endpoint;
-use crate::endpoint::ProfileStore;
+use crate::endpoint::Store;
 use crate::path::Path;
-use crate::path::PathCapture;
 use crate::path::PathConstant;
 use crate::path::PathRoot;
 use crate::path::PathSegment;
@@ -11,14 +9,14 @@ use crate::path::PatternSegmentInfo;
 use crate::path::SegmentInfo;
 use crate::payloads::*;
 use crate::route::*;
-use macros::path_capture;
 use macros::path_constant;
 use macros::route;
 use serde::Deserialize;
 use serde::Serialize;
+use std::collections::HashMap;
 use std::sync::Arc;
-use std::{collections::HashMap, str::FromStr};
 
+pub trait ChatStore: Store {}
 path_constant!(Messages : PathRoot);
 route!(MessagesRoute : Messages);
 

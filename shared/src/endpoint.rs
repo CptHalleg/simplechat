@@ -29,10 +29,6 @@ pub trait ListStore<I, T> {
 }
 
 pub trait Store: Sync + Send {}
-pub trait ProfileStore: Store {
-    fn createUser(&self);
-}
-pub trait ChatStore: Store {}
 
 pub trait Endpoint {
     const METHOD: CrudMethod;

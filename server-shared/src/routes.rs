@@ -3,7 +3,10 @@ use std::collections::HashMap;
 use axum::Json;
 use axum::Router;
 use axum::extract::Path;
+use axum::extract::Request;
 use axum::extract::State;
+use axum::middleware::{self, Next};
+use axum::response::Response;
 use axum::routing::MethodRouter;
 use axum::routing::delete;
 use axum::routing::get;
@@ -12,28 +15,13 @@ use axum::routing::put;
 use log::info;
 use shared::endpoint::CrudMethod;
 use shared::endpoint::Endpoint;
-use shared::endpoint::ProfileStore;
 use shared::endpoint::Store;
 use shared::path::Path as MyPath;
 use shared::path::pattern_path_string;
 use shared::payloads::PayloadIn;
 use shared::payloads::PayloadOut;
 use shared::route::Route;
-use sqlx::{Pool, Postgres};
 use std::sync::Arc;
-
-#[derive(Clone)]
-pub struct AppState {
-    pub pool: Pool<Postgres>,
-    pub me_url: String,
-}
-
-impl Store for AppState {}
-impl ProfileStore for AppState {
-    fn createUser(&self) {
-        todo!()
-    }
-}
 
 pub struct RouteBuilder<S>
 where
@@ -55,7 +43,7 @@ where
     }
 
     pub fn build(self) -> Router<()> {
-        self.router
+        self.router.fallback(log_request)
     }
 
     pub fn route<Rou, In, Out, End>(self, _end: End) -> Self
@@ -100,4 +88,8 @@ where
             state: self.state,
         }
     }
+}
+
+async fn log_request() {
+    info!("unknown incomming requeset");
 }
